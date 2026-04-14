@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSCT Professor Planning Tool — BYU</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy: #002E5D;
+      --royal: #0062B8;
+      --gold: #C5A028;
+      --light-blue: #E6F1FB;
+      --mid-blue: #B5D4F4;
+      --cream: #FFF8EE;
+      --text: #1a1a1a;
+      --text-secondary: #555;
+      --border: #ddd;
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* Top bar */
+    .top-bar {
+      background: var(--navy);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.4rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .top-bar .icon {
+      width: 40px; height: 40px;
+      background: rgba(197,160,40,0.22);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0; color: var(--gold);
+    }
+    .top-bar h1 { font-size: 16px; font-weight: 600; color: #fff; }
+    .top-bar p { font-size: 12px; color: #9ab0c8; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 2px;
+      border-bottom: 1.5px solid var(--border);
+      margin-bottom: 1.1rem;
+      overflow-x: auto;
+    }
+    .tab {
+      font-size: 13px; padding: 8px 15px;
+      border: none; background: none; cursor: pointer;
+      color: var(--text-secondary);
+      border-bottom: 2.5px solid transparent;
+      margin-bottom: -1.5px;
+      white-space: nowrap;
+    }
+    .tab.active { color: var(--navy); border-bottom-color: var(--gold); font-weight: 600; }
+    .tab:hover:not(.active) { color: var(--navy); }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.85rem;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 0.85rem;
+    }
+
+    /* Steps */
+    .step-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 0.9rem; }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--navy); color: #fff;
+      font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .step-label { font-size: 14px; font-weight: 600; color: var(--text); }
+    .step-desc { font-size: 13px; color: var(--text-secondary); margin-top: 3px; line-height: 1.5; }
+
+    /* Form elements */
+    .field { margin-bottom: 0.85rem; }
+    label { font-size: 12px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 5px; }
+    textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    textarea { min-height: 76px; resize: vertical; line-height: 1.5; }
+    textarea:focus, select:focus { outline: none; border-color: var(--royal); }
+
+    /* Format grid */
+    .format-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+    @media (max-width: 480px) { .format-grid { grid-template-columns: 1fr; } }
+    .format-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .format-card:hover { border-color: var(--royal); }
+    .format-card.selected { border: 2px solid var(--navy); background: var(--light-blue); }
+    .fname { font-size: 13px; font-weight: 600; color: var(--text); }
+    .fbadge {
+      font-size: 11px; color: var(--royal);
+      background: var(--light-blue);
+      border-radius: 4px; padding: 2px 7px;
+      display: inline-block; margin-top: 4px;
+    }
+    .format-card.selected .fbadge { background: var(--mid-blue); }
+    .fdesc { font-size: 12px; color: var(--text-secondary); margin-top: 5px; line-height: 1.45; }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--navy); color: #fff;
+      border: none; border-radius: var(--radius-sm);
+      padding: 10px 18px; font-size: 13px; font-weight: 600;
+      cursor: pointer; width: 100%; margin-top: 0.5rem;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--royal); }
+    .btn-ghost {
+      background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 18px; font-size: 13px;
+      cursor: pointer; width: 100%; margin-top: 6px;
+      transition: background 0.15s;
+    }
+    .btn-ghost:hover { background: var(--bg); color: var(--navy); }
+
+    /* Output */
+    .output-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem; font-size: 13px;
+      color: var(--text); line-height: 1.8;
+      white-space: pre-wrap; font-family: inherit;
+    }
+
+    /* Tip box */
+    .tip-box {
+      background: var(--cream);
+      border-left: 3px solid var(--gold);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 11px 14px; font-size: 13px;
+      color: var(--text); line-height: 1.55;
+      margin-top: 0.85rem;
+    }
+
+    /* Scripture */
+    .scripture-item { padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .scripture-item:last-child { border-bottom: none; }
+    .scripture-ref { font-size: 12px; font-weight: 700; color: var(--royal); }
+    .scripture-text { font-size: 13px; color: var(--text); margin-top: 4px; font-style: italic; line-height: 1.55; }
+    .scripture-theme { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+    /* Filter pills */
+    .filter-pill {
+      display: inline-block;
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 13px;
+      font-size: 12px; cursor: pointer;
+      background: var(--surface); color: var(--text);
+      margin: 3px; transition: background 0.12s;
+    }
+    .filter-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .filter-pill:hover:not(.active) { border-color: var(--navy); color: var(--navy); }
+
+    /* Dept examples */
+    .example-block {
+      border-left: 3px solid var(--royal);
+      padding: 10px 13px; margin-bottom: 10px;
+      background: var(--bg);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .example-label { font-size: 11px; font-weight: 700; color: var(--royal); text-transform: uppercase; letter-spacing: 0.05em; }
+    .example-text { font-size: 13px; color: var(--text); margin-top: 4px; line-height: 1.5; }
+
+    /* Checklist */
+    .check-row { display: flex; gap: 11px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .check-row:last-child { border-bottom: none; }
+    .checkbox {
+      width: 20px; height: 20px;
+      border: 1.5px solid var(--border);
+      border-radius: 5px; cursor: pointer;
+      flex-shrink: 0; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; transition: background 0.12s, border-color 0.12s;
+    }
+    .checkbox.done { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .check-label { font-size: 13px; color: var(--text); line-height: 1.5; }
+    .check-label.done { text-decoration: line-through; color: var(--text-secondary); }
+
+    /* Format list in Formats tab */
+    .format-list-item { padding: 13px 0; border-bottom: 1px solid var(--border); }
+    .format-list-item:last-child { border-bottom: none; }
+    .format-list-header { display: flex; align-items: center; justify-content: space-between; }
+    .format-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .format-time { font-size: 11px; color: var(--royal); background: var(--light-blue); border-radius: 4px; padding: 2px 8px; }
+    .format-placement { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+    .format-desc-full { font-size: 13px; color: var(--text); margin-top: 6px; line-height: 1.5; }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 12px; color: #aaa; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top-bar">
+    <div class="icon">✦</div>
+    <div>
+      <h1>Dedicated Spiritual Class Time — Planning Tool</h1>
+      <p>A quick-reference aid for BYU faculty</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('plan', this)">Plan a Session</button>
+    <button class="tab" onclick="switchTab('formats', this)">Format Menu</button>
+    <button class="tab" onclick="switchTab('scriptures', this)">Scripture Bank</button>
+    <button class="tab" onclick="switchTab('examples', this)">Dept. Examples</button>
+    <button class="tab" onclick="switchTab('checklist', this)">Prep Checklist</button>
+  </div>
+
+  <!-- PLAN TAB -->
+  <div id="tab-plan" class="panel active">
+    <div class="card">
+      <div class="card-title">Step 1 — Anchor</div>
+      <div class="step-row">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-label">Find the gospel thread</div>
+          <div class="step-desc">What principle of the gospel does your lecture touch — even indirectly?</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Today's lecture topic</label>
+        <textarea id="topic-input" placeholder="e.g. Financial ethics, Cellular respiration, Algorithm design..."></textarea>
+      </div>
+      <div class="field">
+        <label>Gospel theme or principle you see in it</label>
+        <textarea id="theme-input" placeholder="e.g. Integrity and stewardship, The body as a temple, Light and truth..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Step 2 — Bridge</div>
+      <div class="step-row">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-label">Choose a format and placement</div>
+          <div class="step-desc">Pick the format that fits your class flow today.</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Placement in class</label>
+        <select id="placement-select">
+          <option value="Opening (first 2–3 min)">Opening (2–3 min) — set the spiritual lens before diving in</option>
+          <option value="Mid-lecture pause">Mid-lecture pause (3–5 min) — connect at a natural transition</option>
+          <option value="Closing reflection">Closing reflection (3–5 min) — land the content with eternal perspective</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Format</label>
+        <div class="format-grid" id="format-grid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Step 3 — Deliver</div>
+      <div class="step-row">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-label">Draft your bridging sentence</div>
+          <div class="step-desc">Just one sentence to introduce your DSCT naturally — the rest can be spontaneous.</div>
+        </div>
+      </div>
+      <div class="field">
+        <textarea id="bridge-line" placeholder='e.g. "Before we dive in, I want to share a principle that has shaped how I think about this topic..."'></textarea>
+      </div>
+      <button class="btn-primary" onclick="generatePlan()">Generate my session plan</button>
+    </div>
+
+    <div id="plan-output" style="display:none;" class="card">
+      <div class="card-title">Your session plan</div>
+      <div class="output-box" id="plan-text"></div>
+      <button class="btn-ghost" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- FORMATS TAB -->
+  <div id="tab-formats" class="panel">
+    <div class="card">
+      <div class="card-title">7 DSCT formats — pick what fits your class today</div>
+      <div id="formats-list"></div>
+    </div>
+    <div class="tip-box">Vary your format across the semester — students connect more deeply when DSCT feels fresh and genuine rather than routine.</div>
+  </div>
+
+  <!-- SCRIPTURES TAB -->
+  <div id="tab-scriptures" class="panel">
+    <div class="card">
+      <div class="card-title">Filter by theme</div>
+      <div id="theme-filters"></div>
+    </div>
+    <div class="card">
+      <div id="scripture-list"></div>
+    </div>
+  </div>
+
+  <!-- EXAMPLES TAB -->
+  <div id="tab-examples" class="panel">
+    <div class="card">
+      <div class="card-title">Browse by department</div>
+      <div id="dept-filters"></div>
+    </div>
+    <div id="example-output"></div>
+  </div>
+
+  <!-- CHECKLIST TAB -->
+  <div id="tab-checklist" class="panel">
+    <div class="card">
+      <div class="card-title">Pre-class DSCT prep checklist</div>
+      <div id="checklist-items"></div>
+    </div>
+    <div class="tip-box">Most DSCT formats require 5–10 minutes of prep or less. The checklist above should take under 10 minutes from start to finish.</div>
+    <button class="btn-ghost" style="margin-top:0.85rem;" onclick="resetChecklist()">Reset checklist</button>
+  </div>
+
+  <div class="footer">BYU Dedicated Spiritual Class Time &nbsp;·&nbsp; Professor Planning Tool</div>
+</div>
+
+<script>
+  const formats = [
+    { name: "Scripture tie-in", time: "5 min prep", placement: "Opening or close", desc: "Find a verse that speaks to your lesson theme. Read it aloud and briefly explain the connection. Works for nearly any subject." },
+    { name: "Quote & question", time: "5 min prep", placement: "Opening or close", desc: "Share a quote from a prophet, apostle, or Church educator. Pose a reflective question for students to ponder quietly." },
+    { name: "Faithful scholar profile", time: "10–15 min prep", placement: "Mid-lecture", desc: "Share a 2–3 minute story of a member of the Church in your field — how they navigated faith and scholarship together." },
+    { name: "Personal testimony moment", time: "0 min prep", placement: "Closing", desc: "Share a brief, genuine moment from your own journey where your discipline intersected with your faith. No script needed." },
+    { name: "Guided reflection", time: "0 min prep", placement: "Closing", desc: "Prompt students to write for 3 minutes: \"How does today's topic connect to what you believe?\" No sharing required." },
+    { name: "Gospel principle framework", time: "10 min prep", placement: "Opening", desc: "Introduce a gospel principle (stewardship, discernment, truth-seeking) as an analytical lens for the entire lecture." },
+    { name: "Service connection", time: "5 min prep", placement: "Closing", desc: "Connect today's topic to opportunities for Christlike service in related industries or communities." },
+  ];
+
+  const scriptures = [
+    { ref: "D&C 93:36", text: "The glory of God is intelligence, or, in other words, light and truth.", theme: "Learning" },
+    { ref: "D&C 88:78–79", text: "Teach ye diligently and my grace shall attend you... of things both in heaven and in the earth.", theme: "Learning" },
+    { ref: "2 Nephi 9:29", text: "To be learned is good if they hearken unto the counsels of God.", theme: "Learning" },
+    { ref: "D&C 130:18–19", text: "Whatever principle of intelligence we attain unto in this life, it will rise with us in the resurrection.", theme: "Learning" },
+    { ref: "D&C 51:9", text: "Let every man deal honestly, and be alike among this people.", theme: "Ethics" },
+    { ref: "Moroni 7:13", text: "Everything which inviteth and enticeth to do good, and to love God... is inspired of God.", theme: "Ethics" },
+    { ref: "Mosiah 4:21", text: "We are all beggars... we are all dependent upon God for all the substance which we have.", theme: "Stewardship" },
+    { ref: "Jacob 2:19", text: "After ye have obtained a hope in Christ... seek ye for the riches of eternity.", theme: "Stewardship" },
+    { ref: "1 Cor. 6:19–20", text: "Your body is the temple of the Holy Ghost... therefore glorify God in your body.", theme: "Human Body" },
+    { ref: "Alma 37:6", text: "By small and simple things are great things brought to pass.", theme: "Systems" },
+    { ref: "D&C 58:27", text: "Men should be anxiously engaged in a good cause, and do many things of their own free will.", theme: "Agency" },
+    { ref: "Proverbs 3:5–6", text: "Trust in the Lord with all thine heart; and lean not unto thine own understanding.", theme: "Humility" },
+  ];
+
+  const depts = [
+    { dept: "Business / Accounting", topic: "Financial ethics", thread: "Integrity as a covenant principle", format: "Scripture tie-in + personal reflection", scripture: "D&C 51:9" },
+    { dept: "Engineering / CS", topic: "Algorithm optimization", thread: "Stewardship of intelligence and resources", format: "Faithful scholar profile of a Latter-day Saint engineer", scripture: "D&C 88:78–79" },
+    { dept: "Biology / Life Sciences", topic: "Human anatomy", thread: "The body as a temple; sanctity of mortal experience", format: "Opening lens with Elder Russell M. Nelson quote", scripture: "1 Cor. 6:19–20" },
+    { dept: "Psychology / Counseling", topic: "Trauma and resilience", thread: "The healing power of the Atonement", format: "Closing personal testimony moment", scripture: "Alma 37:6" },
+    { dept: "Literature / Humanities", topic: "Mortality and meaning", thread: "Eternal identity and the plan of salvation", format: "Guided reflection journal prompt", scripture: "D&C 130:18–19" },
+    { dept: "Political Science / Law", topic: "Justice systems", thread: "Divine law, agency, and accountability", format: "Gospel principle framework as analytical lens", scripture: "D&C 58:27" },
+    { dept: "Nursing / Medicine", topic: "Patient care ethics", thread: "Ministering and Christlike compassion", format: "Service connection + closing quote", scripture: "Moroni 7:13" },
+    { dept: "Education", topic: "Learning theory", thread: "Intelligence as an eternal gift", format: "Scripture tie-in + brief discussion", scripture: "D&C 93:36" },
+  ];
+
+  const checks = [
+    "Identify today's lecture topic and one gospel theme connected to it",
+    "Choose a DSCT format from the format menu",
+    "Decide on placement: opening, mid-lecture, or closing",
+    "Find one scripture, quote, or story that fits the theme (if needed for your format)",
+    "Write one bridging sentence to introduce your DSCT naturally",
+    "Review: will this feel authentic and connected to the academic content?",
+    "Optional: note it in your semester planning table",
+  ];
+
+  let selectedFormat = formats[0].name;
+  let activeTheme = "All";
+  let activeDept = depts[0].dept;
+  let checkStates = Array(checks.length).fill(false);
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + id).classList.add('active');
+  }
+
+  function selectFormat(el, name) {
+    document.querySelectorAll('.format-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedFormat = name;
+  }
+
+  function generatePlan() {
+    const topic = document.getElementById('topic-input').value.trim() || 'your lecture topic';
+    const theme = document.getElementById('theme-input').value.trim() || 'a relevant gospel principle';
+    const placement = document.getElementById('placement-select').value;
+    const bridge = document.getElementById('bridge-line').value.trim();
+
+    const plan = `DSCT SESSION PLAN
+─────────────────────────────
+Topic:         ${topic}
+Gospel thread: ${theme}
+Format:        ${selectedFormat}
+Placement:     ${placement}
+${bridge ? '\nBridge line:\n"' + bridge + '"' : ''}
+
+─────────────────────────────
+DELIVERY REMINDERS
+• Speak from your own experience — authenticity beats polish
+• Keep it tied to your academic content, not a detour from it
+• Invite reflection, don't require disclosure
+• Aim for 5–8 minutes — less is often more
+─────────────────────────────`;
+
+    document.getElementById('plan-text').textContent = plan;
+    document.getElementById('plan-output').style.display = 'block';
+    document.getElementById('plan-output').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderFormatGrid() {
+    document.getElementById('format-grid').innerHTML = formats.map(f => `
+      <div class="format-card ${f.name === selectedFormat ? 'selected' : ''}" onclick="selectFormat(this, '${f.name}')">
+        <div class="fname">${f.name}</div>
+        <div class="fbadge">${f.time}</div>
+        <div class="fdesc">${f.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderFormatList() {
+    document.getElementById('formats-list').innerHTML = formats.map(f => `
+      <div class="format-list-item">
+        <div class="format-list-header">
+          <span class="format-name">${f.name}</span>
+          <span class="format-time">${f.time}</span>
+        </div>
+        <div class="format-placement">Best placement: ${f.placement}</div>
+        <div class="format-desc-full">${f.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderThemeFilters() {
+    const themes = ['All', ...new Set(scriptures.map(s => s.theme))];
+    document.getElementById('theme-filters').innerHTML = themes.map(t =>
+      `<button class="filter-pill ${t === activeTheme ? 'active' : ''}" onclick="filterTheme('${t}')">${t}</button>`
+    ).join('');
+  }
+
+  function filterTheme(theme) {
+    activeTheme = theme;
+    renderThemeFilters();
+    renderScriptures();
+  }
+
+  function renderScriptures() {
+    const filtered = activeTheme === 'All' ? scriptures : scriptures.filter(s => s.theme === activeTheme);
+    document.getElementById('scripture-list').innerHTML = filtered.map(s => `
+      <div class="scripture-item">
+        <div class="scripture-ref">${s.ref}</div>
+        <div class="scripture-text">"${s.text}"</div>
+        <div class="scripture-theme">Theme: ${s.theme}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderDeptFilters() {
+    document.getElementById('dept-filters').innerHTML = depts.map(d =>
+      `<button class="filter-pill ${d.dept === activeDept ? 'active' : ''}" onclick="showDept('${d.dept}')">${d.dept}</button>`
+    ).join('');
+  }
+
+  function showDept(dept) {
+    activeDept = dept;
+    renderDeptFilters();
+    const d = depts.find(x => x.dept === dept);
+    document.getElementById('example-output').innerHTML = `
+      <div class="card" style="margin-top:0.85rem;">
+        <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:10px;">${d.dept}</div>
+        <div class="example-block"><div class="example-label">Lecture topic</div><div class="example-text">${d.topic}</div></div>
+        <div class="example-block"><div class="example-label">Gospel thread</div><div class="example-text">${d.thread}</div></div>
+        <div class="example-block"><div class="example-label">Suggested format</div><div class="example-text">${d.format}</div></div>
+        <div class="example-block"><div class="example-label">Suggested scripture</div><div class="example-text">${d.scripture}</div></div>
+      </div>
+    `;
+  }
+
+  function renderChecklist() {
+    document.getElementById('checklist-items').innerHTML = checks.map((c, i) => `
+      <div class="check-row">
+        <div class="checkbox ${checkStates[i] ? 'done' : ''}" onclick="toggleCheck(${i})">${checkStates[i] ? '✓' : ''}</div>
+        <div class="check-label ${checkStates[i] ? 'done' : ''}">${c}</div>
+      </div>
+    `).join('');
+  }
+
+  function toggleCheck(i) {
+    checkStates[i] = !checkStates[i];
+    renderChecklist();
+  }
+
+  function resetChecklist() {
+    checkStates = Array(checks.length).fill(false);
+    renderChecklist();
+  }
+
+  renderFormatGrid();
+  renderFormatList();
+  renderThemeFilters();
+  renderScriptures();
+  renderDeptFilters();
+  showDept(depts[0].dept);
+  renderChecklist();
+</script>
+</body>
+</html>
